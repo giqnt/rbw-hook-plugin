@@ -35,7 +35,7 @@ Don't reload rbw-hook with `/reload` or a plugin manager. Games in progress live
 | Key | Meaning |
 | --- | --- |
 | `api-url` | The RBW api address, `https://rbw-api.giqnt.dev` |
-| `token` | The game server token issued under "Game servers" on the RBW web panel. It also decides which community the server belongs to |
+| `token` | A token with the "Game server" permission, issued under "API tokens" on the RBW web panel. It also decides which community the server belongs to |
 | `group-prefix` | BedWars1058 only, see below |
 | `proxy.enabled`, `proxy.username`, `proxy.password`, `proxy.ip`, `proxy.port` | An HTTP proxy for outgoing requests. Off by default |
 | `rank-color.<elo>` | A one-character color code for `%rbw_rank_color%`; a player gets the entry with the highest `<elo>` not above their elo |
