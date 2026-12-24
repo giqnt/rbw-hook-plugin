@@ -1,6 +1,5 @@
 package dev.giqnt.rbw.hook.profile;
 
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -31,16 +30,17 @@ public class PlayerProfileManager implements Listener {
 
     public void init() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
-        Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, () -> {
-            bulkUpdateProfiles();
-            for (final var it = profiles.keySet().iterator(); it.hasNext(); ) {
-                final var uuid = it.next();
-                final var player = Bukkit.getPlayer(uuid);
-                if (player == null || !player.isOnline()) {
-                    it.remove();
-                }
-            }
-        }, 20 * 60, 20 * 60);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::refreshProfiles, 20 * 60, 20 * 60);
+    }
+
+    private void refreshProfiles() {
+        final List<UUID> online = Bukkit.getOnlinePlayers().stream()
+                .map(Player::getUniqueId)
+                .toList();
+        // Must stay ahead of the request: by the time it ends this list is stale and would drop players who joined meanwhile.
+        this.profiles.keySet().retainAll(online);
+        if (online.isEmpty()) return;
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> bulkUpdateProfiles(online));
     }
 
     @Nullable
@@ -57,18 +57,13 @@ public class PlayerProfileManager implements Listener {
         }
     }
 
-    private void bulkUpdateProfiles() {
-        final ImmutableList<Player> players = ImmutableList.copyOf(Bukkit.getOnlinePlayers());
-        if (players.isEmpty()) {
-            this.profiles.clear();
-            return;
-        }
+    private void bulkUpdateProfiles(final List<UUID> uuids) {
         try {
             final Map<UUID, PlayerProfile> playerProfileMap = new HashMap<>();
             // the api takes at most 100 uuids per request
-            for (final List<Player> chunk : Lists.partition(players, 100)) {
+            for (final List<UUID> chunk : Lists.partition(uuids, 100)) {
                 final String queryString = chunk.stream()
-                        .map(player -> "uuid=" + player.getUniqueId())
+                        .map(uuid -> "uuid=" + uuid)
                         .collect(Collectors.joining("&"));
                 final var result = plugin.getApi().request("/users?limit=100&" + queryString, "GET", null);
                 for (final var data : items(result)) {
@@ -76,8 +71,7 @@ public class PlayerProfileManager implements Listener {
                     playerProfileMap.put(UUID.fromString(user.get("uuid").getAsString()), parseJson(user));
                 }
             }
-            for (final Player player : players) {
-                final UUID uuid = player.getUniqueId();
+            for (final UUID uuid : uuids) {
                 final PlayerProfile profile = playerProfileMap.get(uuid);
                 if (profile == null) {
                     this.profiles.remove(uuid);
