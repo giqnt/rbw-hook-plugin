@@ -126,7 +126,8 @@ registered.
 
 Whether `startGame` can take this player right now, for example false while they are playing another game. rbw-hook
 only asks about online players, and RBW tries again later while someone isn't ready. A player spectating another
-game should count as ready; `startGame` moves them out.
+game should count as ready; `startGame` moves them out. rbw-hook also only shows the in-game map vote to players who are
+ready, so that nobody gets a window in the middle of another game.
 
 ### `startGame(RankedGame, GameCallbacks)`
 

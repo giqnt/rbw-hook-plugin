@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import dev.giqnt.rbw.hook.HookPlugin;
 import dev.giqnt.rbw.hook.websocket.handlers.GameCreateRequestHandler;
 import dev.giqnt.rbw.hook.websocket.handlers.GameListRequestHandler;
+import dev.giqnt.rbw.hook.websocket.handlers.MapVoteStateHandler;
 import dev.giqnt.rbw.hook.websocket.handlers.PlayerMessageSendRequestHandler;
 import dev.giqnt.rbw.hook.websocket.handlers.PlayerStateGetRequestHandler;
 import okhttp3.Response;
@@ -22,9 +23,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Function;
 import java.util.logging.Level;
 
 public class WebSocketManager implements Listener {
@@ -38,8 +39,14 @@ public class WebSocketManager implements Listener {
             "player.state.get", new PlayerStateGetRequestHandler(),
             "player.message.send", new PlayerMessageSendRequestHandler(),
             "game.create", new GameCreateRequestHandler(),
-            "game.list", new GameListRequestHandler()
+            "game.list", new GameListRequestHandler(),
+            "mapVote.state", new MapVoteStateHandler()
     );
+    /**
+     * For the main thread, in order. A scheduler task per message would not keep the order:
+     * Spigot 1.8 runs the tasks of one tick in any order.
+     */
+    private final Queue<Runnable> inbox = new ConcurrentLinkedQueue<>();
     private volatile WebSocket webSocket;
 
     public WebSocketManager(final HookPlugin plugin) {
@@ -131,31 +138,43 @@ public class WebSocketManager implements Listener {
         reconnectScheduler.shutdown();
     }
 
-    private CompletionStage<Void> handleMessage(final String message) {
-        return CompletableFuture.supplyAsync(() -> {
-            final JsonObject json = JsonParser.parseString(message).getAsJsonObject();
-            final MessageType type = MessageType.byValue(json.get("type").getAsString());
-            final String action = json.get("action").getAsString();
-            final var idOpt = Optional.ofNullable(json.get("id")).map(JsonElement::getAsString);
-            final JsonObject data = json.get("data").getAsJsonObject();
-            final MessageHandler handler = handlerMap.get(action);
-            if (handler == null) {
-                plugin.getLogger().log(Level.WARNING, String.format("[ws] No handler for action '%s'", action));
-                return CompletableFuture.<Void>completedFuture(null);
+    private void handleMessage(final String message) {
+        final JsonObject json = JsonParser.parseString(message).getAsJsonObject();
+        final MessageType type = MessageType.byValue(json.get("type").getAsString());
+        final String action = json.get("action").getAsString();
+        final var idOpt = Optional.ofNullable(json.get("id")).map(JsonElement::getAsString);
+        final JsonObject data = json.get("data").getAsJsonObject();
+        final MessageHandler handler = handlerMap.get(action);
+        if (handler == null) {
+            plugin.getLogger().log(Level.WARNING, String.format("[ws] No handler for action '%s'", action));
+            return;
+        }
+        final MessageHandlerContext context = new MessageHandlerContext(
+                plugin,
+                plugin.getLogger(),
+                data,
+                type == MessageType.REQUEST && idOpt.isPresent() ? (msgData) -> {
+                    send(MessageType.RESPONSE, action, idOpt.get(), msgData);
+                } : (msgData) -> {
+                    throw new UnsupportedOperationException("Reply can only be sent to 'request' type message");
+                }
+        );
+        runInOrder(() -> handler.execute(context));
+    }
+
+    private void runInOrder(final Runnable task) {
+        inbox.add(task);
+        Bukkit.getScheduler().runTask(plugin, this::drainInbox);
+    }
+
+    private void drainInbox() {
+        for (Runnable next = inbox.poll(); next != null; next = inbox.poll()) {
+            try {
+                next.run();
+            } catch (Throwable t) {
+                plugin.getLogger().log(Level.SEVERE, "[ws] Handler error", t);
             }
-            final MessageHandlerContext context = new MessageHandlerContext(
-                    plugin,
-                    plugin.getLogger(),
-                    data,
-                    type == MessageType.REQUEST && idOpt.isPresent() ? (msgData) -> {
-                        send(MessageType.RESPONSE, action, idOpt.get(), msgData);
-                    } : (msgData) -> {
-                        throw new UnsupportedOperationException("Reply can only be sent to 'request' type message");
-                    }
-            );
-            return CompletableFuture.runAsync(() -> handler.execute(context),
-                    task -> Bukkit.getScheduler().runTask(plugin, task));
-        }).thenCompose(Function.identity());
+        }
     }
 
     @EventHandler
@@ -171,16 +190,20 @@ public class WebSocketManager implements Listener {
         @Override
         public void onOpen(@NonNull WebSocket webSocket, @NonNull Response response) {
             plugin.getLogger().log(Level.INFO, "[ws] Connected");
+            // doConnect() may not have stored it yet, and the sync must not go to the previous connection.
+            WebSocketManager.this.webSocket = webSocket;
+            runInOrder(plugin.getMapVoteManager()::expectSync);
+            send(MessageType.EVENT, "mapVote.sync", new JsonObject());
         }
 
         @Override
         public void onMessage(@NonNull WebSocket webSocket, @NonNull String text) {
             plugin.getLogger().log(Level.FINE, "[ws] Received: " + text);
-            handleMessage(text).whenComplete((v, t) -> {
-                if (t != null) {
-                    plugin.getLogger().log(Level.SEVERE, "[ws] Handler error", t);
-                }
-            });
+            try {
+                handleMessage(text);
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.SEVERE, "[ws] Handler error", e);
+            }
         }
 
         @Override

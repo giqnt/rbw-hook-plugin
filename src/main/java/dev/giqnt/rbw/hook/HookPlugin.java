@@ -8,6 +8,7 @@ import dev.giqnt.rbw.hook.placeholder.RBWPlaceholderExpansion;
 import dev.giqnt.rbw.hook.profile.PlayerProfileManager;
 import dev.giqnt.rbw.hook.update.UpdateManager;
 import dev.giqnt.rbw.hook.utils.APIUtils;
+import dev.giqnt.rbw.hook.voting.MapVoteManager;
 import dev.giqnt.rbw.hook.websocket.WebSocketManager;
 import lombok.Getter;
 import okhttp3.HttpUrl;
@@ -25,6 +26,7 @@ public class HookPlugin extends JavaPlugin {
     private File configFile;
     @Getter
     private ConfigHolder configHolder;
+    @Getter
     private WebSocketManager webSocketManager;
     @Getter
     private APIUtils api;
@@ -34,6 +36,8 @@ public class HookPlugin extends JavaPlugin {
     private PlayerProfileManager playerProfileManager;
     @Getter
     private GameManager gameManager;
+    @Getter
+    private MapVoteManager mapVoteManager;
     private RBWPlaceholderExpansion placeholderExpansion;
 
     @Override
@@ -59,6 +63,8 @@ public class HookPlugin extends JavaPlugin {
         this.leaderboardManager = new LeaderboardManager(this);
         this.playerProfileManager = new PlayerProfileManager(this);
         this.gameManager = new GameManager(this);
+        this.mapVoteManager = new MapVoteManager(this);
+        this.mapVoteManager.init();
         new AdapterSelector(this).init();
         this.webSocketManager = new WebSocketManager(this);
 
@@ -77,6 +83,9 @@ public class HookPlugin extends JavaPlugin {
     public void onDisable() {
         if (this.placeholderExpansion != null) {
             this.placeholderExpansion.unregister();
+        }
+        if (this.mapVoteManager != null) {
+            this.mapVoteManager.close();
         }
         if (this.webSocketManager != null) {
             this.webSocketManager.close();

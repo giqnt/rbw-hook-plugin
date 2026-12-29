@@ -82,6 +82,7 @@ public class GameManager {
     /** Returns the map name, or throws GameCreateException or whatever the adapter threw if the game did not start. */
     public String startGame(final RankedGame game) {
         if (adapter == null) throw new IllegalStateException("This server can't host games");
+        plugin.getMapVoteManager().endVotesOf(game.players());
         // Registered before startGame: an adapter without a countdown calls started() before returning.
         final ActiveGame active = new ActiveGame(game.id());
         activeGames.put(game.id(), active);

@@ -1,8 +1,8 @@
 # rbw-hook
 
 A Spigot/Paper plugin that connects a Minecraft BedWars server to RBW (Ranked Bedwars). It creates ranked games when
-RBW asks for them, reports their results, keeps RBW's map list up to date and provides leaderboard and stats
-placeholders.
+RBW asks for them, reports their results, keeps RBW's map list up to date, lets players vote for the map in game and
+provides leaderboard and stats placeholders.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ placeholders.
 - Spigot or Paper, tested on Paper 1.21.4 and Paper 1.8.8
 - To host games: [BedWars1058](https://www.spigotmc.org/resources/bedwars1058.50942/), or another BedWars plugin with
   an [adapter](#other-bedwars-plugins). A server without one, such as a lobby, can't host games but still serves the
-  placeholders.
+  [map vote](#map-voting) and the placeholders.
 - Optional: [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) for the placeholders
 
 ## Installation
@@ -43,6 +43,16 @@ Don't reload rbw-hook with `/reload` or a plugin manager. Games in progress live
 
 - If `api-url` or `token` is empty, or `api-url` is not an http(s) URL, rbw-hook logs why and disables itself.
 - rbw-hook rewrites the file every time it starts, so comments in it are lost.
+
+## Map voting
+
+When a queue has map voting turned on (on the RBW web panel), the players of a new game who are on the server get a
+window with the maps to choose from, and a map item in the hotbar that opens it again. Votes from the game and from
+Discord count the same, and both show the current result. There is nothing to configure here.
+
+- The map item takes an empty hotbar slot, or else the third one. What was there comes back when the vote ends, when
+  the player leaves or changes worlds, and before the game starts.
+- Players who are still in the arena of another game get the window once they leave it.
 
 ## BedWars1058
 
