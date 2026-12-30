@@ -48,7 +48,8 @@ Don't reload rbw-hook with `/reload` or a plugin manager. Games in progress live
 
 When a queue has map voting turned on (on the RBW web panel), the players of a new game who are on the server get a
 window with the maps to choose from, and a map item in the hotbar that opens it again. Votes from the game and from
-Discord count the same, and both show the current result. There is nothing to configure here.
+Discord count the same, and both show the current result and who voted for which map. There is nothing to configure
+here.
 
 - The map item takes the third hotbar slot, or the first empty one if the third is taken. In a full hotbar it replaces
   the item in the third slot, which comes back when the vote ends, when the player leaves or changes worlds, and before

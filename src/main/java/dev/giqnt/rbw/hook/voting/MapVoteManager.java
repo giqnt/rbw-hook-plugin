@@ -32,6 +32,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,6 +50,7 @@ public class MapVoteManager implements Listener {
     private static final int WINDOW_SIZE = 27;
     private static final int WINDOW_CENTER = 13;
     private static final String WINDOW_TITLE = "Vote for a map";
+    private static final int VOTERS_PER_LINE = 2;
     private static final long REFRESH_TICKS = 10;
     /** The api closes a vote about a second late. Past this the close got lost, e.g. with the connection. */
     private static final Duration CLOSE_GRACE = Duration.ofSeconds(3);
@@ -198,16 +200,24 @@ public class MapVoteManager implements Listener {
         final Integer choice = vote.choiceOf(player);
         for (int i = 0; i < state.maps().size(); i++) {
             final boolean chosen = choice != null && choice == i;
+            final List<String> lore = new ArrayList<>();
+            lore.add(ChatColor.GRAY + "Votes: " + ChatColor.WHITE + state.counts().get(i));
+            lore.addAll(voterLines(state.votersOf(i)));
+            lore.add(ChatColor.GRAY + "Ends in: " + ChatColor.WHITE + vote.remainingSeconds() + "s");
+            lore.add("");
+            lore.add(chosen ? ChatColor.GREEN + "\u2714 Your vote" : ChatColor.YELLOW + "Click to vote");
             window.inventory.setItem(slotOf(i, state.maps().size()), VoteItems.create(
-                    (chosen ? ChatColor.GREEN : ChatColor.YELLOW) + "" + ChatColor.BOLD + state.maps().get(i),
-                    List.of(
-                            ChatColor.GRAY + "Votes: " + ChatColor.WHITE + state.counts().get(i),
-                            ChatColor.GRAY + "Ends in: " + ChatColor.WHITE + vote.remainingSeconds() + "s",
-                            "",
-                            chosen ? ChatColor.GREEN + "\u2714 Your vote" : ChatColor.YELLOW + "Click to vote"
-                    )
-            ));
+                    (chosen ? ChatColor.GREEN : ChatColor.YELLOW) + "" + ChatColor.BOLD + state.maps().get(i), lore));
         }
+    }
+
+    private static List<String> voterLines(final List<String> names) {
+        final List<String> lines = new ArrayList<>();
+        for (int i = 0; i < names.size(); i += VOTERS_PER_LINE) {
+            final List<String> line = names.subList(i, Math.min(i + VOTERS_PER_LINE, names.size()));
+            lines.add(ChatColor.DARK_GRAY + "- " + ChatColor.WHITE + String.join(ChatColor.GRAY + ", " + ChatColor.WHITE, line));
+        }
+        return lines;
     }
 
     private static int slotOf(final int map, final int mapCount) {
