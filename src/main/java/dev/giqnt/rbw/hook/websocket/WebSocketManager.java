@@ -187,6 +187,13 @@ public class WebSocketManager implements Listener {
     }
 
     private class InternalWebSocketListener extends WebSocketListener {
+        /** OkHttp 5 can call onFailure after onClosed, when it fails to answer the close of the api. */
+        private final AtomicBoolean ended = new AtomicBoolean(false);
+
+        private void reconnectOnce() {
+            if (ended.compareAndSet(false, true)) scheduleReconnect();
+        }
+
         @Override
         public void onOpen(@NonNull WebSocket webSocket, @NonNull Response response) {
             plugin.getLogger().log(Level.INFO, "[ws] Connected");
@@ -215,13 +222,13 @@ public class WebSocketManager implements Listener {
         @Override
         public void onClosed(@NonNull WebSocket webSocket, int code, @NonNull String reason) {
             plugin.getLogger().log(Level.INFO, String.format("[ws] Closed: %d, %s", code, reason));
-            scheduleReconnect();
+            reconnectOnce();
         }
 
         @Override
         public void onFailure(@NonNull WebSocket webSocket, @NonNull Throwable t, @Nullable Response response) {
             plugin.getLogger().log(Level.SEVERE, "[ws] Connection failure", t);
-            scheduleReconnect();
+            reconnectOnce();
         }
     }
 }
