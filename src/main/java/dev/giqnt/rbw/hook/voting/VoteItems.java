@@ -82,6 +82,7 @@ final class VoteItems {
 
     /** Prefers an empty slot, so that a server crash has no displaced item to lose. */
     private static int pickSlot(final Inventory inventory) {
+        if (isEmpty(inventory.getItem(DEFAULT_SLOT))) return DEFAULT_SLOT;
         for (int slot = 0; slot < HOTBAR_SIZE; slot++) {
             if (isEmpty(inventory.getItem(slot))) return slot;
         }

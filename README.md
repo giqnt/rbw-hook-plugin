@@ -50,8 +50,9 @@ When a queue has map voting turned on (on the RBW web panel), the players of a n
 window with the maps to choose from, and a map item in the hotbar that opens it again. Votes from the game and from
 Discord count the same, and both show the current result. There is nothing to configure here.
 
-- The map item takes an empty hotbar slot, or else the third one. What was there comes back when the vote ends, when
-  the player leaves or changes worlds, and before the game starts.
+- The map item takes the third hotbar slot, or the first empty one if the third is taken. In a full hotbar it replaces
+  the item in the third slot, which comes back when the vote ends, when the player leaves or changes worlds, and before
+  the game starts.
 - Players who are still in the arena of another game get the window once they leave it.
 
 ## BedWars1058
