@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import dev.giqnt.rbw.hook.adapter.AdapterSelector;
 import dev.giqnt.rbw.hook.game.GameManager;
 import dev.giqnt.rbw.hook.leaderboard.LeaderboardManager;
+import dev.giqnt.rbw.hook.link.LinkCommand;
 import dev.giqnt.rbw.hook.placeholder.RBWPlaceholderExpansion;
 import dev.giqnt.rbw.hook.profile.PlayerProfileManager;
 import dev.giqnt.rbw.hook.update.UpdateManager;
@@ -71,6 +72,7 @@ public class HookPlugin extends JavaPlugin {
         webSocketManager.connect();
         this.leaderboardManager.init();
         this.playerProfileManager.init();
+        getCommand("link").setExecutor(new LinkCommand(this));
         new UpdateManager(this, this.api.httpClient(), getFile().getName()).init();
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             this.placeholderExpansion = new RBWPlaceholderExpansion(this);

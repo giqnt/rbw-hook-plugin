@@ -1,8 +1,8 @@
 # rbw-hook
 
 A Spigot/Paper plugin that connects a Minecraft BedWars server to RBW (Ranked Bedwars). It creates ranked games when
-RBW asks for them, reports their results, keeps RBW's map list up to date, lets players vote for the map in game and
-provides leaderboard and stats placeholders.
+RBW asks for them, reports their results, keeps RBW's map list up to date, lets players vote for the map and link
+their Discord account in game, and provides leaderboard and stats placeholders.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ provides leaderboard and stats placeholders.
 - Spigot or Paper, tested on Paper 1.21.4 and Paper 1.8.8
 - To host games: [BedWars1058](https://www.spigotmc.org/resources/bedwars1058.50942/), or another BedWars plugin with
   an [adapter](#other-bedwars-plugins). A server without one, such as a lobby, can't host games but still serves the
-  [map vote](#map-voting) and the placeholders.
+  [map vote](#map-voting), [`/link`](#linking-accounts) and the placeholders.
 - Optional: [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) for the placeholders
 
 ## Installation
@@ -55,6 +55,23 @@ here.
   the item in the third slot, which comes back when the vote ends, when the player leaves or changes worlds, and before
   the game starts.
 - Players who are still in the arena of another game get the window once they leave it.
+
+## Linking accounts
+
+Players link their Minecraft account to Discord with `/link <code>`. They get the code from a button in Discord, which
+appears when game server registration is on and a link panel channel is set on the RBW web panel. Every player can use
+the command, no permission is needed.
+
+- BedWars1058 blocks the command inside its arenas. To allow it there, add `link` to `allowed-commands` in the
+  BedWars1058 config.
+- If another plugin also has a `/link` command, that one may run instead. `/rbw-hook:link <code>` still runs this one.
+  To make `/link` run it, add this to the server's `commands.yml` and restart:
+
+  ```yaml
+  aliases:
+    link:
+      - "rbw-hook:link $1-"
+  ```
 
 ## BedWars1058
 

@@ -88,6 +88,31 @@ public class APIUtils {
             @Nullable final String body,
             @NonNull final ResponseHandler<T> handler
     ) throws IOException {
+        return request(client, endpoint, method, body, handler);
+    }
+
+    /** OkHttp resends a request when the connection drops before the answer; this one does not. */
+    public <T> T requestOnce(
+            @NonNull final String endpoint,
+            @NonNull final String method,
+            @Nullable final String body,
+            @NonNull final Duration timeout,
+            @NonNull final ResponseHandler<T> handler
+    ) throws IOException {
+        final OkHttpClient onceClient = client.newBuilder()
+                .retryOnConnectionFailure(false)
+                .callTimeout(timeout)
+                .build();
+        return request(onceClient, endpoint, method, body, handler);
+    }
+
+    private <T> T request(
+            final OkHttpClient client,
+            final String endpoint,
+            final String method,
+            @Nullable final String body,
+            final ResponseHandler<T> handler
+    ) throws IOException {
         final Request request = apiRequest(apiUrl + (endpoint.startsWith("/") ? endpoint : "/" + endpoint))
                 .addHeader("Content-Type", "application/json")
                 .method(method, body == null ? null : RequestBody.create(body, JSON))
